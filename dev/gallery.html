@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{--stage:#eef1f5;--stage-floor:#d9dee5}body{margin:0;font:13px system-ui;background:#fff}
+.g{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:6px;padding:6px}.c{border:1px solid #ddd}.c b{display:block;padding:2px 4px}canvas{width:100%;display:block;aspect-ratio:4/3;background:radial-gradient(120% 95% at 50% 30%,#fbfcfd,#e2e6ec)}</style>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script><script>document.write('<script src="../src/anim.js?'+Date.now()+'"><\/script>')</script></head>
+<body><div class="g" id="g"></div><script>
+const ids=(new URLSearchParams(location.search).get('ids')||'').split(',').filter(Boolean);
+const list=ids.length?ids:Gx3D.ids();document.documentElement.style.setProperty('--cols',new URLSearchParams(location.search).get('cols')||4);const FT=new URLSearchParams(location.search).get('t');if(FT!==null)Gx3D.fixT=parseFloat(FT);
+for(const id of list){const d=document.createElement('div');d.className='c';d.innerHTML='<b>'+id+'</b><canvas></canvas>';document.getElementById('g').appendChild(d);Gx3D.attach(d.querySelector('canvas'),id);}
+window.__errs=[];window.addEventListener('error',e=>__errs.push(e.message));
+</script></body></html>
