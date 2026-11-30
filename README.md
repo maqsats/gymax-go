@@ -1,0 +1,1 @@
+Redirect page for the Gymax training plan: `#<app link>|<web link>` opens the YouTube, Instagram or Telegram app. Only youtube://, instagram:// and tg:// links and youtube.com, youtu.be, instagram.com, t.me web links are accepted.
