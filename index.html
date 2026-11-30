@@ -6,15 +6,16 @@
 <title>Открываю видео</title>
 <meta name="robots" content="noindex">
 <style>
-  :root { color-scheme: light dark; --bg: #eef1f4; --ink: #11151a; --muted: #57626e; --btn: #c4302b; }
+  :root { color-scheme: light dark; --bg: #eef1f4; --ink: #11151a; --muted: #57626e; }
   @media (prefers-color-scheme: dark) { :root { --bg: #0c0f13; --ink: #e8ecf1; --muted: #9aa5b1; } }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink); font: 16px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; padding: 24px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
   main { width: 100%; max-width: 420px; display: grid; gap: 14px; text-align: center; }
   h1 { font-size: 1.3rem; margin: 0; }
-  a.big { display: block; padding: 18px; border-radius: 14px; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15rem; background: var(--btn); }
+  a.big { display: block; padding: 18px; border-radius: 14px; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15rem; background: #c4302b; }
   a.big.ig { background: linear-gradient(135deg, #7b2fb0, #d6336c); } a.big.tg { background: #2286c3; }
   a.web { color: var(--muted); font-size: 0.95rem; }
   p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+  code { font-size: 0.75rem; word-break: break-all; }
 </style>
 </head>
 <body>
@@ -22,25 +23,43 @@
   <h1 id="t">Открываю приложение…</h1>
   <a class="big" id="app" href="#">▶ Открыть в приложении</a>
   <a class="web" id="web" href="#">Открыть в браузере</a>
-  <p>Если приложение не открылось само, нажми большую кнопку. Потом вернись в Gymax.</p>
+  <p id="hint">Если приложение не открылось само, нажми большую кнопку. Потом вернись в Gymax.</p>
 </main>
 <script>
-  // go.html#<app url>|<web url>. Only these app schemes are allowed.
-  var ALLOWED = /^(youtube|instagram|tg):\/\//i;
-  var WEB_OK = /^https:\/\/((www\.)?youtube\.com|youtu\.be|(www\.)?instagram\.com|t\.me)\//i;
-  var parts = decodeURIComponent(location.hash.slice(1)).split("|");
-  var app = parts[0] || "", web = parts[1] || "";
+  /* Builds the app and web links itself from simple parameters, so no arbitrary URL can be passed in:
+     ?y=<YouTube id>&t=<seconds>[&s=1 for Shorts]  |  ?ig=<reel code>  |  ?tg=<post number in t.me/AlexeyTrainer>
+     Parameters are read from the query string, or from the hash if a browser moved them there. */
+  function params() {
+    var raw = location.search.slice(1) || location.hash.slice(1), out = {};
+    for (var i = 0; i < 3 && /%[0-9A-Fa-f]{2}/.test(raw); i++) { try { raw = decodeURIComponent(raw); } catch (e) { break; } }
+    raw.split(/[&?]/).forEach(function (kv) { var p = kv.split("="); if (p[0]) out[p[0]] = p[1] || ""; });
+    return out;
+  }
+  var ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  function igMediaId(code) { var n = BigInt(0); for (var i = 0; i < code.length; i++) n = n * BigInt(64) + BigInt(ABC.indexOf(code[i])); return n.toString(); }
+  var q = params(), app = "", web = "", kind = "", name = "";
+  if (/^[A-Za-z0-9_-]{11}$/.test(q.y || "")) {
+    var t = /^\d{1,6}$/.test(q.t || "") ? q.t : "0";
+    kind = "yt"; name = "YouTube";
+    if (q.s === "1") { app = "youtube://www.youtube.com/shorts/" + q.y; web = "https://youtube.com/shorts/" + q.y; }
+    else { app = "youtube://www.youtube.com/watch?v=" + q.y + "&t=" + t + "s"; web = "https://youtu.be/" + q.y + "?t=" + t; }
+  } else if (/^[A-Za-z0-9_-]{5,20}$/.test(q.ig || "")) {
+    kind = "ig"; name = "Instagram";
+    app = "instagram://media?id=" + igMediaId(q.ig); web = "https://www.instagram.com/reel/" + q.ig + "/";
+  } else if (/^\d{1,7}$/.test(q.tg || "")) {
+    kind = "tg"; name = "Telegram";
+    app = "tg://resolve?domain=AlexeyTrainer&post=" + q.tg; web = "https://t.me/AlexeyTrainer/" + q.tg;
+  }
   var appLink = document.getElementById("app"), webLink = document.getElementById("web");
-  if (WEB_OK.test(web)) webLink.href = web; else webLink.remove();
-  if (ALLOWED.test(app)) {
-    appLink.href = app;
-    var kind = app.split(":")[0].toLowerCase();
-    appLink.className = "big " + (kind === "instagram" ? "ig" : kind === "tg" ? "tg" : "yt");
-    appLink.textContent = "▶ Открыть в " + (kind === "instagram" ? "Instagram" : kind === "tg" ? "Telegram" : "YouTube");
-    setTimeout(function () { location.href = app; }, 50);
+  if (app) {
+    appLink.href = app; appLink.className = "big " + kind; appLink.textContent = "▶ Открыть в " + name;
+    webLink.href = web;
+    setTimeout(function () { location.href = app; }, 60);
   } else {
-    appLink.remove();
+    appLink.remove(); webLink.remove();
     document.getElementById("t").textContent = "Неверная ссылка";
+    document.getElementById("hint").innerHTML = "Адрес пришёл без данных о видео: <code></code>";
+    document.querySelector("#hint code").textContent = location.href;
   }
 </script>
 </body>
